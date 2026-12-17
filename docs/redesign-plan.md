@@ -1,0 +1,136 @@
+# Portfolio redesign: conflict analysis and step-by-step plan
+
+## How to work
+One step per request, on the `redesign` branch. Each step is one commit, and `npm run lint` and `npm run build` must pass before committing. The owner makes the commits; Claude leaves changes uncommitted and suggests a message.
+Status: step 0 done (pending the owner's commit). Next: step 1.
+
+## Context
+Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dark, react-icons, TypeIt typing effect) to the E-Ink design system: sticky left column + project grid on the right (layout skeleton inspired by jurouxinol.space, not copied), White and Paper themes, MDX project detail pages. Visuals and structure follow `docs/design.md`; project content, URLs and deploy config from the old code are kept.
+
+**Decisions**
+| Topic | Decision |
+| --- | --- |
+| Source of truth | `docs/design.md` (renamed from `portfolio Design.md`) is the only spec. The Chinese design brief is deleted; what only it contained (success criteria, tech constraints, asset checklist) moved to `CLAUDE.md` and to the end of this plan |
+| v1 projects | The 4 existing web projects + 3 IoT placeholder cards (E-Ink desk display / smart irrigation / Kindle lock screen). Placeholders must be filled before launch |
+| Navigation | `Projects · About` + ThemeToggle. No résumé. Build log: leaning towards not doing it (keeping a log per project gets tedious as projects grow); decide later. Nav links live in `data/site.ts`, so adding one is a one-line change |
+| About page | Yes, without a photo: opening line · contact links + © line · About me · Experience/Education (replaces a résumé) · Stack (bracket tags) · Outside work (Instagram, photos.handing.me) |
+| LiveStatus | Not in v1; no hairline at the bottom of the sidebar |
+| Email | `dinghan.work@gmail.com` |
+| Language | All docs and code comments in English |
+
+---
+
+## 1. Conflicts and gaps
+
+### 1a. Spec vs old code
+| # | Old code | design.md | Resolution |
+| --- | --- | --- | --- |
+| 1 | `next-themes` with `attribute="class"`, light/dark, `defaultTheme="system"` | `data-theme` White/Paper, no Dark in v1, no system following | Keep next-themes (built-in no-flash script + localStorage) with `attribute="data-theme"`, `themes=['white','paper']`, `enableSystem={false}` and a **new storageKey** (the old key holds `dark`, which would hit the reserved dark tokens) |
+| 2 | JetBrains Mono everywhere; `globals.css` sets Arial on body; `font-jetbrains` class doesn't exist | IBM Plex Sans 400/500/600 + Plex Mono 400/500 | Load Plex via `next/font/google`; remove JetBrains and Arial |
+| 3 | Hard-coded colours: `sky-600`, `gray-50`, `bg-*-100` (`bgColor`), `shadow-md`, `bg-black/20` | Tokens only; cards have no shadow or border | Replace with token classes |
+| 4 | `react-icons` (added in the latest commit): social icons, sun/moon | No icon set; glyphs only `↗ ← → · []` | Remove `react-icons` and `IconLink` |
+| 5 | Single centred column, `max-w-5xl` | Two columns, sticky 1/3 sidebar, `layout-max` 1440 | Rebuild per design.md §5 |
+| 6 | Nav `About` (#about is a dead anchor) · `Projects` anchor | TopNav: text logo + links + ThemeToggle, no underline | `Projects` (/) · `About` (/about) |
+| 7 | Intro: round avatar with click-to-rotate 3D, TypeIt loop, "Hello there" | No photo in the sidebar; the card video is the only autoplay on the home page | Remove TypeIt, `useRotation`, `roles`; avatar no longer used, delete `public/my-photo.png` (recoverable from git history) |
+| 8 | Contact: GitHub · LinkedIn · Instagram | Email · GitHub · LinkedIn ↗ | Move Instagram to About; add Email |
+| 9 | Emoji in titles, description paragraph, 3–6 tech labels, View Code / Live Demo buttons on the card | Story titles, no emoji, no description on cards, exactly 3 tags, whole card links to the detail page | Name → alt text + detail title; description → detail page; full tag list → detail page; links → detail page Links section |
+| 10 | Project images are screenshots with mixed ratios (E-commerce is a 600×1260 portrait) | 4:3 media, 1-bit dithered by default, original on hover | Dither at build time; portraits use `object-fit: contain` on the `card` fill |
+| 11 | `ScrollToTop`, `scroll-behavior: smooth`, 0.5s body colour transition, `hover-scale*`, `hover-underline-center`, `animate-rotate-3d` | Motion only in three places, always ease-out, no bounce | Remove all |
+| 12 | Footer `© 2026 Ding Han` | Home layout has no footer (serial-log footer is "Later") | Drop the home footer; move the © line to the About contact block (like Ju) |
+| 13 | `tailwind.config.ts` (v1/v2 syntax, wrong content paths, ignored by v4); `tailwindcss-animate` unused | Tokens in the Tailwind theme | Delete both; tokens go in v4 `@theme` |
+| 14 | Tailwind default radii `rounded-md` = 6px, `lg` = 8px | md = 8px, lg = 12px | Override in `@theme`; default 4px spacing scale already matches |
+| 15 | `metadata.description` is still "Generated by create next app"; README is the scaffold template | — | Use the bio; rewrite the README |
+
+### 1b. Gaps and contradictions in the docs
+- **The two docs disagreed**: Paper link colour (brief used `accent` as link text; spec uses the darker `accent-text`), fonts (either/or vs Plex), flash duration (80–120ms vs 100ms), status-dot colour (red vs accent), a non-existent `paper-2` token → design.md wins; brief deleted.
+- **Brief-only content kept**: success criteria (≥ 3 cards above the fold, a detail page per project, Lighthouse performance ≥ 90, full mobile experience); tech constraints (no framework change, CSS / View Transitions first, Motion only for layout animation, no GSAP or Three.js, `<model-viewer>` dynamically imported on detail pages only, lazy videos with a poster); per-project asset checklist (see the end of this file).
+- **Column count**: the spec says "3 near `layout-max`", but its own CSS (right column ≈ 900px, `minmax(340px, 1fr)`) caps at 2 → CSS wins; noted in design.md.
+- **"≥ 3 cards above the fold on desktop"**: with 2 columns of 4:3 cards at 1440×900 the second row may only show its top → measure in the browser in step 3; shrink media height or card min width if needed.
+- **Detail template "always in this order"**: Hardware / SystemFlow / SpecTable rows assume hardware, which web projects can't fill → keep the order, omit empty sections (same rule as SpecTable's "leave out rows you can't fill").
+- **MDX setup**: library, frontmatter fields and route unspecified → `@next/mdx` + `remark-frontmatter` / `remark-mdx-frontmatter` (plugins referenced by string name under Turbopack); home list reads frontmatter with `gray-matter`; route `/projects/[slug]`, statically generated with `generateStaticParams`.
+- **Dithered images vs `next/image`**: the brief asked for `next/image`, but its resampling destroys 1-bit dithering → generate dithered images at target size and render them `unoptimized`; originals still use `next/image`.
+- **When to dither**: only "build time + sharp" → `scripts/dither.mjs` runs on `predev` / `prebuild` (Vercel's `npm run build` runs it automatically), writes to `public/dithered/`, which is gitignored.
+- **Page-change flash**: the App Router has no route events → a client component plays the flash when `usePathname` changes.
+- **Card → detail transition**: Next 15.5 only offers `experimental.viewTransition` + React `unstable_ViewTransition` → last step, progressive enhancement; skip it if unstable, nothing else depends on it.
+- **3D / `<model-viewer>`**: no GLB files in v1 → not built until the E-Ink project has one.
+- **Blocking launch with placeholders**: `placeholder: true` in frontmatter; the build fails when `VERCEL_ENV === 'production'` and any placeholder remains (preview deploys unaffected).
+- **About page**: not in design.md → reuse the detail-page typography (`bg-page`, `heading`, `body-lg`), no photo, Experience styled like SpecTable, Stack as Tags.
+- **TopNav links**: design.md lists Projects · Build log · About · Résumé ↗ → v1 has Projects · About only; noted in design.md.
+
+---
+
+## 2. Components: keep, change, delete
+| File | Action | Notes |
+| --- | --- | --- |
+| `components/Navbar.tsx` | **Change**, rename to `TopNav.tsx` | Rewrite to design.md `TopNavProps` |
+| `components/Intro.tsx` | **Change** (rewrite) | title / bio / links; no avatar or TypeIt |
+| `components/ProjectCard.tsx` | **Change** (rewrite) | Rewrite to design.md `ProjectCardProps` |
+| `components/SwitchButton.tsx` | **Delete** → `ThemeToggle.tsx` | Segmented switch with swatches |
+| `components/IconLink.tsx` | **Delete** | No icons |
+| `components/ScrollToTop.tsx` | **Delete** | Not in the design |
+| `hooks/useRotation.ts` | **Delete** | Only used by the avatar rotation |
+| `data/portfolio.ts` | **Split, then delete** | `owner` and URLs → `data/site.ts`; projects → `content/projects/*.mdx`; `roles` removed |
+| `app/layout.tsx`, `globals.css` | **Change** | Fonts, tokens, themes |
+| `tailwind.config.ts` | **Delete** | |
+| New | `Tag`, `FilterBar`, `ThemeToggle`, `EinkRefresh`, `SpecTable`, `SystemFlow`, `ProjectPager`, `lib/projects.ts` | `LiveStatus` not in v1 |
+| Dependencies | Remove `typeit-react`, `react-icons`, `tailwindcss-animate`; add `@next/mdx`, `@mdx-js/react`, `remark-frontmatter`, `remark-mdx-frontmatter`, `gray-matter`, `sharp` (dev) | Keep `next-themes` and `next@15.5.7` (the RCE fix; don't downgrade) |
+
+**Must keep**: all text and URLs of the 4 projects (github.com/kuailoy/city-weather, github.com/TetRex/Temmu, github.com/kuailoy/image-gallary + photos.handing.me, github.com/kuailoy/portfolio + www.handing.me); GitHub / LinkedIn / Instagram links; `owner = 'ding.han'`; the 4 project image paths; `package.json` `dev` / `build` / `start` / `lint` scripts (with `--turbopack`); `next.config.ts` (only experimental options may be added); `.vercel` in `.gitignore`; favicon; `metadata.title`.
+
+---
+
+## 3. Steps (on `redesign`, one commit each)
+
+Baseline check for every step: `npm run lint` and `npm run build` pass, then `npm run dev` checked in the browser at 375 / 768 / 1024 / 1440 px.
+
+0. **Docs**: create the `redesign` branch; rename the spec to `docs/design.md` and note the column-count and v1-nav deviations; add `CLAUDE.md`; move brief-only content into `CLAUDE.md` and this plan; delete the brief (it was never in git, so deleting it is permanent).
+   Verify: `git show --stat` lists `CLAUDE.md`, `docs/design.md`, `docs/redesign-plan.md`; the brief is gone from `docs/`.
+
+1. **Tokens, fonts, theme toggle**: rewrite `globals.css` with the design.md §2 variables, plus `@theme inline` mappings for colours, fonts, radii and type utilities (`@utility text-display` etc.); `layout.tsx` switches to Plex and next-themes to data-theme with a new storageKey; add `ThemeToggle` (no flash yet) and swap it in for SwitchButton in the old Navbar; delete `tailwind.config.ts` and `tailwindcss-animate`.
+   Verify: toggling changes `<html data-theme>`, the choice survives a reload, no flash of the wrong theme; with the old `theme=dark` in localStorage the page still loads White; the toggle works by keyboard with correct `aria-checked`.
+
+2. **Layout skeleton**: add `data/site.ts`; add `TopNav` (Projects · About, current page in `ink`); rewrite `Intro` (design.md headline / bio, Email · GitHub · LinkedIn ↗); two-column layout per design.md §5; delete `IconLink`, `ScrollToTop`, `useRotation`, `typeit-react`, `react-icons`, the home footer and `public/my-photo.png`. The right column temporarily keeps the old project list.
+   Verify: sidebar sticky at ≥ 1024px, single column below, headline drops to display-sm below 768px; every interactive element has the 2px `accent-text` focus ring.
+
+3. **Content model + card grid**: set up MDX; add `content/projects/*.mdx` for the 4 old projects (original text and URLs kept; story titles and 3 card tags drafted by Claude and marked `TODO(review)`) and 3 IoT placeholders (`placeholder: true`); add `lib/projects.ts` (reads frontmatter, enforces exactly 3 tags, sorts by `order`, throws on placeholders in production); add `Tag`, `FilterBar` (only categories with ≥ 1 project, `aria-pressed`, counts); rewrite `ProjectCard` (static version); delete `data/portfolio.ts`.
+   Verify: 7 cards on the home page, filtering works; a project with 4 tags fails the build; `VERCEL_ENV=production npm run build` fails because of placeholders; ≥ 3 cards visible above the fold at 1440×900.
+
+4. **Detail page**: `app/projects/[slug]/page.tsx` on `bg-page`, sections in design.md §5 order, empty sections omitted; add `SpecTable`, `SystemFlow` (static first, vertical below 560px container width), `ProjectPager` (home-grid order).
+   Verify: every slug is statically generated; unknown slugs return 404; prev/next order is correct; old GitHub / Demo links are in the Links section.
+
+5. **About page**: `app/about/page.tsx` with the structure from Decisions; copy drafted by Claude and marked `TODO(review)`.
+   Verify: About shows as current in the nav; Instagram and photos.handing.me links present; no photo on the page.
+
+6. **Dithered images**: `scripts/dither.mjs` (sharp → greyscale → 4:3 crop at target size → Floyd–Steinberg), hooked to `predev` / `prebuild`; cards show the dithered image by default (`image-rendering: pixelated`) and crossfade to the original on hover/focus over `dur-slow`; detail hero uses the original.
+   Verify: files appear in `public/dithered/` and are gitignored; `npm run build` runs the script first; dithered pixels look crisp, not blurred.
+
+7. **Card motion**: 2px lift + `card-hover` fill + 260px spotlight following the pointer (`--x` / `--y`) + mini-spec chip; `video` plays only while ≥ 40% visible; all of it off under `prefers-reduced-motion`.
+   Verify: keyboard focus looks the same as hover; with reduced motion emulated in DevTools, no lift and no video playback.
+
+8. **E-ink refresh flash**: `EinkRefresh` with the design.md §8 CSS; the theme swaps at the dark frame (~50ms); page changes trigger it via `usePathname`; instant swap under reduced motion.
+   Verify: a Performance recording shows a ~100ms flash that doesn't block navigation; no flash under reduced motion.
+
+9. **Card → detail transition (optional)**: add `experimental.viewTransition` to `next.config.ts`; wrap the card media and the detail hero in `unstable_ViewTransition`. If unstable, revert this one commit.
+   Verify: in Chrome the card grows into the hero; other browsers navigate normally.
+
+10. **Pre-launch**: rewrite the README (npm, structure, how to add a project); update `metadata.description`; push the branch, check mobile and Lighthouse (performance ≥ 90, a11y) on the Vercel preview; once the IoT assets are in and `placeholder` flags are removed, open a PR to `main`.
+    Verify: Lighthouse report; production build passes.
+
+## Owner input needed
+- Story titles and tags for the 4 old projects (step 3) and the About copy (step 5): Claude drafts, owner edits.
+- The 3 IoT projects: photos, specs, section content; optional loop videos and GLB.
+
+Asset checklist (from the deleted brief). Per project:
+- [ ] One photo of the real object on a clean background (white paper or grey cloth, natural light)
+- [ ] One 3–6 s loop video (device running or screen recording)
+- [ ] System architecture sketch
+- [ ] Spec data (MCU, comms, power, cost, etc.)
+- [ ] Story title + 3 tags
+- [ ] 2–3 "What went wrong" points
+
+Project-specific:
+- [ ] E-Ink display: enclosure GLB exported from Onshape (< 2 MB)
+- [ ] Smart irrigation: dashboard screenshot or screen recording; confirm what ESTIA allows to be published
+- [ ] Kindle lock screen: photo of the lock screen on the device
+
+Other tech notes (from the brief): `<model-viewer>` (`@google/model-viewer`) is dynamically imported on detail pages only; videos lazy-load with a `poster`; when LiveStatus is built later, data flows ESP32 → Vercel API route → KV, the front-end polls every 60 s, and writes are checked with a secret key.
