@@ -2,7 +2,7 @@
 
 ## How to work
 One step per request, on the `redesign` branch. Each step is one commit, and `npm run lint` and `npm run build` must pass before committing. The owner makes the commits; Claude leaves changes uncommitted and suggests a message.
-Status: step 0 done (pending the owner's commit). Next: step 1.
+Status: step 1 done (pending the owner's commit). Next: step 2.
 
 ## Context
 Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dark, react-icons, TypeIt typing effect) to the E-Ink design system: sticky left column + project grid on the right (layout skeleton inspired by jurouxinol.space, not copied), White and Paper themes, MDX project detail pages. Visuals and structure follow `docs/design.md`; project content, URLs and deploy config from the old code are kept.
@@ -17,6 +17,7 @@ Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dar
 | LiveStatus | Not in v1; no hairline at the bottom of the sidebar |
 | Email | `dinghan.work@gmail.com` |
 | Language | All docs and code comments in English |
+| Typing effect | Kept, as a quiet line at the bottom of the sidebar (the LiveStatus slot), not removed. Final rhythm and implementation decided in step 9. This is a deliberate deviation from design.md §8 ("the thumbnail loop is the only autoplay") and gets a local note in design.md then |
 
 ---
 
@@ -31,7 +32,7 @@ Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dar
 | 4 | `react-icons` (added in the latest commit): social icons, sun/moon | No icon set; glyphs only `↗ ← → · []` | Remove `react-icons` and `IconLink` |
 | 5 | Single centred column, `max-w-5xl` | Two columns, sticky 1/3 sidebar, `layout-max` 1440 | Rebuild per design.md §5 |
 | 6 | Nav `About` (#about is a dead anchor) · `Projects` anchor | TopNav: text logo + links + ThemeToggle, no underline | `Projects` (/) · `About` (/about) |
-| 7 | Intro: round avatar with click-to-rotate 3D, TypeIt loop, "Hello there" | No photo in the sidebar; the card video is the only autoplay on the home page | Remove TypeIt, `useRotation`, `roles`; avatar no longer used, delete `public/my-photo.png` (recoverable from git history) |
+| 7 | Intro: round avatar with click-to-rotate 3D, TypeIt loop, "Hello there" | No photo in the sidebar; the card video is the only autoplay on the home page | Remove `useRotation`; avatar no longer used, delete `public/my-photo.png` (recoverable from git history). Keep the typing effect and `roles`, moved to the sidebar foot in token colours; settle it in step 9 |
 | 8 | Contact: GitHub · LinkedIn · Instagram | Email · GitHub · LinkedIn ↗ | Move Instagram to About; add Email |
 | 9 | Emoji in titles, description paragraph, 3–6 tech labels, View Code / Live Demo buttons on the card | Story titles, no emoji, no description on cards, exactly 3 tags, whole card links to the detail page | Name → alt text + detail title; description → detail page; full tag list → detail page; links → detail page Links section |
 | 10 | Project images are screenshots with mixed ratios (E-commerce is a 600×1260 portrait) | 4:3 media, 1-bit dithered by default, original on hover | Dither at build time; portraits use `object-fit: contain` on the `card` fill |
@@ -63,17 +64,17 @@ Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dar
 | File | Action | Notes |
 | --- | --- | --- |
 | `components/Navbar.tsx` | **Change**, rename to `TopNav.tsx` | Rewrite to design.md `TopNavProps` |
-| `components/Intro.tsx` | **Change** (rewrite) | title / bio / links; no avatar or TypeIt |
+| `components/Intro.tsx` | **Change** (rewrite) | title / bio / links + typing line at the foot; no avatar |
 | `components/ProjectCard.tsx` | **Change** (rewrite) | Rewrite to design.md `ProjectCardProps` |
 | `components/SwitchButton.tsx` | **Delete** → `ThemeToggle.tsx` | Segmented switch with swatches |
 | `components/IconLink.tsx` | **Delete** | No icons |
 | `components/ScrollToTop.tsx` | **Delete** | Not in the design |
 | `hooks/useRotation.ts` | **Delete** | Only used by the avatar rotation |
-| `data/portfolio.ts` | **Split, then delete** | `owner` and URLs → `data/site.ts`; projects → `content/projects/*.mdx`; `roles` removed |
+| `data/portfolio.ts` | **Split, then delete** | `owner` and URLs → `data/site.ts`; projects → `content/projects/*.mdx`; `roles` → `data/site.ts` |
 | `app/layout.tsx`, `globals.css` | **Change** | Fonts, tokens, themes |
 | `tailwind.config.ts` | **Delete** | |
 | New | `Tag`, `FilterBar`, `ThemeToggle`, `EinkRefresh`, `SpecTable`, `SystemFlow`, `ProjectPager`, `lib/projects.ts` | `LiveStatus` not in v1 |
-| Dependencies | Remove `typeit-react`, `react-icons`, `tailwindcss-animate`; add `@next/mdx`, `@mdx-js/react`, `remark-frontmatter`, `remark-mdx-frontmatter`, `gray-matter`, `sharp` (dev) | Keep `next-themes` and `next@15.5.7` (the RCE fix; don't downgrade) |
+| Dependencies | Remove `react-icons`, `tailwindcss-animate` (`typeit-react` may go in step 9); add `@next/mdx`, `@mdx-js/react`, `remark-frontmatter`, `remark-mdx-frontmatter`, `gray-matter`, `sharp` (dev) | Keep `next-themes` and `next@15.5.7` (the RCE fix; don't downgrade) |
 
 **Must keep**: all text and URLs of the 4 projects (github.com/kuailoy/city-weather, github.com/TetRex/Temmu, github.com/kuailoy/image-gallary + photos.handing.me, github.com/kuailoy/portfolio + www.handing.me); GitHub / LinkedIn / Instagram links; `owner = 'ding.han'`; the 4 project image paths; `package.json` `dev` / `build` / `start` / `lint` scripts (with `--turbopack`); `next.config.ts` (only experimental options may be added); `.vercel` in `.gitignore`; favicon; `metadata.title`.
 
@@ -89,10 +90,10 @@ Baseline check for every step: `npm run lint` and `npm run build` pass, then `np
 1. **Tokens, fonts, theme toggle**: rewrite `globals.css` with the design.md §2 variables, plus `@theme inline` mappings for colours, fonts, radii and type utilities (`@utility text-display` etc.); `layout.tsx` switches to Plex and next-themes to data-theme with a new storageKey; add `ThemeToggle` (no flash yet) and swap it in for SwitchButton in the old Navbar; delete `tailwind.config.ts` and `tailwindcss-animate`.
    Verify: toggling changes `<html data-theme>`, the choice survives a reload, no flash of the wrong theme; with the old `theme=dark` in localStorage the page still loads White; the toggle works by keyboard with correct `aria-checked`.
 
-2. **Layout skeleton**: add `data/site.ts`; add `TopNav` (Projects · About, current page in `ink`); rewrite `Intro` (design.md headline / bio, Email · GitHub · LinkedIn ↗); two-column layout per design.md §5; delete `IconLink`, `ScrollToTop`, `useRotation`, `typeit-react`, `react-icons`, the home footer and `public/my-photo.png`. The right column temporarily keeps the old project list.
+2. **Layout skeleton**: add `data/site.ts`; add `TopNav` (Projects · About, current page in `ink`); rewrite `Intro` (design.md headline / bio, Email · GitHub · LinkedIn ↗; the existing typing effect moves to the sidebar foot under a `line` hairline, in `ink-2`, unchanged otherwise); two-column layout per design.md §5; move `owner`, URLs and `roles` to `data/site.ts`; delete `IconLink`, `ScrollToTop`, `useRotation`, `react-icons`, the home footer and `public/my-photo.png`. The right column temporarily keeps the old project list.
    Verify: sidebar sticky at ≥ 1024px, single column below, headline drops to display-sm below 768px; every interactive element has the 2px `accent-text` focus ring.
 
-3. **Content model + card grid**: set up MDX; add `content/projects/*.mdx` for the 4 old projects (original text and URLs kept; story titles and 3 card tags drafted by Claude and marked `TODO(review)`) and 3 IoT placeholders (`placeholder: true`); add `lib/projects.ts` (reads frontmatter, enforces exactly 3 tags, sorts by `order`, throws on placeholders in production); add `Tag`, `FilterBar` (only categories with ≥ 1 project, `aria-pressed`, counts); rewrite `ProjectCard` (static version); delete `data/portfolio.ts`.
+3. **Content model + card grid**: set up MDX; add `content/projects/*.mdx` for the 4 old projects (original text and URLs kept; story titles and 3 card tags drafted by Claude and marked `TODO(review)`) and 3 IoT placeholders (`placeholder: true`); add `lib/projects.ts` (reads frontmatter, enforces exactly 3 tags, sorts by `order`, throws on placeholders in production); add `Tag`, `FilterBar` (only categories with ≥ 1 project, `aria-pressed`, counts); rewrite `ProjectCard` (static version); delete `data/portfolio.ts`; remove the temporary `--color-foreground` / `--color-muted` aliases in `globals.css` and clear Tailwind's default palette (`--color-*: initial`) so only token colours exist.
    Verify: 7 cards on the home page, filtering works; a project with 4 tags fails the build; `VERCEL_ENV=production npm run build` fails because of placeholders; ≥ 3 cards visible above the fold at 1440×900.
 
 4. **Detail page**: `app/projects/[slug]/page.tsx` on `bg-page`, sections in design.md §5 order, empty sections omitted; add `SpecTable`, `SystemFlow` (static first, vertical below 560px container width), `ProjectPager` (home-grid order).
@@ -110,10 +111,13 @@ Baseline check for every step: `npm run lint` and `npm run build` pass, then `np
 8. **E-ink refresh flash**: `EinkRefresh` with the design.md §8 CSS; the theme swaps at the dark frame (~50ms); page changes trigger it via `usePathname`; instant swap under reduced motion.
    Verify: a Performance recording shows a ~100ms flash that doesn't block navigation; no flash under reduced motion.
 
-9. **Card → detail transition (optional)**: add `experimental.viewTransition` to `next.config.ts`; wrap the card media and the detail hero in `unstable_ViewTransition`. If unstable, revert this one commit.
+9. **Sidebar typing line**: settle the typing effect's final form. Candidates: a slow typing loop (~80ms/char, ~3s hold, no blinking cursor), an e-ink style whole-word swap every ~4s, or typing once on load and then holding still. Style it as a serial-terminal line (`> frontend developer`) in `text-tag`, `ink-2`. Likely replace `typeit-react` with a small own component (smaller, easier to control, avoids TypeIt's GPL-3.0/commercial licence). Static text under `prefers-reduced-motion`; screen readers get one static sentence (animated text `aria-hidden`). Add a local note to design.md for the §8 deviation.
+   Verify: the line never draws the eye more than the headline (check in both themes); reduced motion shows static text; VoiceOver reads the sentence once; the layout doesn't shift while typing.
+
+10. **Card → detail transition (optional)**: add `experimental.viewTransition` to `next.config.ts`; wrap the card media and the detail hero in `unstable_ViewTransition`. If unstable, revert this one commit.
    Verify: in Chrome the card grows into the hero; other browsers navigate normally.
 
-10. **Pre-launch**: rewrite the README (npm, structure, how to add a project); update `metadata.description`; push the branch, check mobile and Lighthouse (performance ≥ 90, a11y) on the Vercel preview; once the IoT assets are in and `placeholder` flags are removed, open a PR to `main`.
+11. **Pre-launch**: rewrite the README (npm, structure, how to add a project); update `metadata.description`; push the branch, check mobile and Lighthouse (performance ≥ 90, a11y) on the Vercel preview; once the IoT assets are in and `placeholder` flags are removed, open a PR to `main`.
     Verify: Lighthouse report; production build passes.
 
 ## Owner input needed

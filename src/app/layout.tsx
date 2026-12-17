@@ -1,23 +1,19 @@
 import type { Metadata } from 'next'
 import { ThemeProvider } from 'next-themes'
-import { JetBrains_Mono } from 'next/font/google'
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google'
+import { THEME_IDS, THEME_STORAGE_KEY } from '@/lib/theme'
 import './globals.css'
 
-// import { Geist, Geist_Mono } from 'next/font/google'
-
-// const geistSans = Geist({
-//   variable: '--font-geist-sans',
-//   subsets: ['latin'],
-// })
-
-// const geistMono = Geist_Mono({
-//   variable: '--font-geist-mono',
-//   subsets: ['latin'],
-// })
-
-const jetBrainsMono = JetBrains_Mono({
+const plexSans = IBM_Plex_Sans({
   subsets: ['latin'],
-  variable: '--font-jetbrains',
+  weight: ['400', '500', '600'],
+  variable: '--font-plex-sans',
+})
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-plex-mono',
 })
 
 export const metadata: Metadata = {
@@ -31,9 +27,17 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${jetBrainsMono.className} antialiased`}>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    // Font variables sit on <html> so the --font-sans / --font-mono tokens on :root can resolve them
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
+      <body>
+        <ThemeProvider
+          attribute="data-theme"
+          themes={THEME_IDS}
+          defaultTheme="white"
+          enableSystem={false}
+          storageKey={THEME_STORAGE_KEY}
+          disableTransitionOnChange
+        >
           {children}
         </ThemeProvider>
       </body>

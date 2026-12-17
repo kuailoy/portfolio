@@ -1,79 +1,218 @@
 @import "tailwindcss";
 
-@plugin "tailwindcss-animate";
-
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+ * Design tokens. Source: docs/design.md §2.
+ * Components use these tokens only: no hard-coded colours, spaces, radii or durations.
+ * The theme is set with data-theme on <html> (via next-themes in layout.tsx).
+ */
 
 :root {
-  --background: #fafafa;
-  --foreground: #1f2937;
-  --muted: #6b7280;
+  /* Brand palette: use through --accent, not directly
+     (exceptions: theme-toggle swatches and the cover) */
+  --slate: #4a6178;
+  --copper: #b4692f;
+  --violet: #d2bceb;
+
+  /* Theme-toggle swatches: each theme's accent, independent of the active theme */
+  --swatch-white: var(--slate);
+  --swatch-paper: var(--copper);
+  --swatch-dark: var(--violet);
+
+  /* Spacing (4px base). Tailwind's default spacing scale is also 4px based,
+     so p-3 = --space-3 = 12px, gap-6 = --space-6 = 24px, and so on. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Motion. Use as duration-(--dur-fast) etc. */
+  --dur-refresh: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+
+  /* Layout */
+  --layout-max: 1440px;
+}
+
+/* White: default, v1 */
+:root,
+[data-theme="white"] {
+  --bg-home: #ffffff;
+  --bg-page: #fafaf9;
+  --card: #f2f2f0;
+  --card-hover: #eaeae7;
+  --ink: #1a1a1a;
+  --ink-2: #5c5a55;
+  --line: #e2e0dc;
+  --accent: var(--slate);
+  --accent-text: var(--slate);
+  --on-accent: #ffffff;
+  --spotlight: rgba(255, 255, 255, 0.7);
   color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Paper: v1 */
+[data-theme="paper"] {
+  --bg-home: #f4f1ea;
+  --bg-page: #f4f1ea;
+  --card: #eae6dc;
+  --card-hover: #e2ddd0;
+  --ink: #1a1a1a;
+  --ink-2: #5c5a55;
+  --line: #d6d1c4;
+  --accent: var(--copper);
+  --accent-text: #8d5225;
+  --on-accent: #ffffff;
+  --spotlight: rgba(255, 255, 255, 0.5);
+  color-scheme: light;
 }
 
-.dark {
-  --background: #0f0f0f;
-  --foreground: #e5e7eb;
-  --muted: #9ca3af;
+/* Dark: reserved, do not ship in v1 (not offered by the theme toggle) */
+[data-theme="dark"] {
+  --bg-home: #161618;
+  --bg-page: #161618;
+  --card: #222225;
+  --card-hover: #2a2a2e;
+  --ink: #eceae6;
+  --ink-2: #a09da3;
+  --line: #333338;
+  --accent: var(--violet);
+  --accent-text: var(--violet);
+  --on-accent: #161618;
+  --spotlight: rgba(255, 255, 255, 0.06);
   color-scheme: dark;
 }
 
-html {
-  scroll-behavior: smooth;
+/*
+ * Tailwind theme. These share their names with the design tokens, so each value
+ * is defined once: --font-sans, --font-mono, --radius-*, --ease-out.
+ * Breakpoints use Tailwind's defaults, which match the spec: md = 768px, lg = 1024px.
+ */
+@theme {
+  /* --font-plex-* are set on <html> by next/font in layout.tsx */
+  --font-sans: var(--font-plex-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  --ease-out: ease-out;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  /* Enable transitions for background and text color */
-  transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), color 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+/* Colour utilities (bg-card, text-ink-2, border-line, ...) that follow the active theme */
+@theme inline {
+  --color-bg-home: var(--bg-home);
+  --color-bg-page: var(--bg-page);
+  --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+
+  /* TODO(step 3): temporary aliases for the old components; remove them,
+     and clear Tailwind's default palette, once those components are gone. */
+  --color-foreground: var(--ink);
+  --color-muted: var(--ink-2);
 }
 
-@keyframes rotate-3d {
-  0% {
-    transform: perspective(1000px) rotateY(0deg);
-  }
-  100% {
-    transform: perspective(1000px) rotateY(360deg);
-  }
+/* Type styles. Source: docs/design.md §4. Sizes in rem (16px base), px noted alongside. */
+@utility text-display {
+  font-family: var(--font-sans);
+  font-size: 3.25rem; /* 52 / 56 */
+  line-height: 3.5rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }
 
-.animate-rotate-3d {
-  animation: rotate-3d 0.6s ease-in-out;
+@utility text-display-sm {
+  font-family: var(--font-sans);
+  font-size: 2.5rem; /* 40 / 44 */
+  line-height: 2.75rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
-@layer utilities {
-  .hover-scale {
-    @apply hover:scale-105 transition-transform duration-300;
+@utility text-heading {
+  font-family: var(--font-sans);
+  font-size: 1.75rem; /* 28 / 34 */
+  line-height: 2.125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+@utility text-card-title {
+  font-family: var(--font-sans);
+  font-size: 1.375rem; /* 22 / 28 */
+  line-height: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+@utility text-body-lg {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem; /* 17 / 28 */
+  line-height: 1.75rem;
+  font-weight: 400;
+}
+
+@utility text-body {
+  font-family: var(--font-sans);
+  font-size: 1rem; /* 16 / 26 */
+  line-height: 1.625rem;
+  font-weight: 400;
+}
+
+@utility text-small {
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14 / 22 */
+  line-height: 1.375rem;
+  font-weight: 400;
+}
+
+@utility text-ui {
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14 / 20 */
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+/* Mono styles use tabular numbers so live values don't jitter */
+@utility text-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem; /* 13 / 20 */
+  line-height: 1.25rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility text-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem; /* 12 / 16 */
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  body {
+    @apply text-body bg-bg-home text-ink antialiased;
   }
 
-  .hover-scale-sm {
-    @apply hover:scale-102 transition-transform duration-300;
-  }
-
-  .hover-scale-lg {
-    @apply hover:scale-110 transition-transform duration-300;
-  }
-
-  .hover-underline-center {
-    @apply relative;
-  }
-
-  .hover-underline-center::after {
-    content: '';
-    @apply absolute bottom-0 left-1/2 w-0 h-0.5 bg-current transition-all duration-300 -translate-x-1/2;
-  }
-
-  .hover-underline-center:hover::after {
-    @apply w-full;
+  /* Focus ring on every interactive element: docs/design.md §9 */
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
   }
 }
