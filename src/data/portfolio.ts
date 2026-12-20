@@ -1,13 +1,4 @@
-import { SiGithub, SiLinkedin, SiInstagram } from 'react-icons/si'
-
-export const owner = 'ding.han'
-
-export const iconList = [
-  { href: 'https://github.com/kuailoy', icon: SiGithub },
-  { href: 'https://www.linkedin.com/in/ding-han-7920202b8/', icon: SiLinkedin },
-  { href: 'https://www.instagram.com/dingloow/', icon: SiInstagram },
-]
-
+// Projects only; moves to content/projects/*.mdx in step 3. Site info lives in data/site.ts.
 export const projects = [
   {
     id: 1,
@@ -57,11 +48,4 @@ export const projects = [
     imgSrc: '/project-portfolio.jpg',
     bgColor: 'bg-blue-100',
   },
-]
-
-export const roles = [
-  { text: '&lt;frontend developer /&gt;', pause: 1500 },
-  { text: '&lt;IoT student /&gt;', pause: 1000 },
-  { text: '&lt;problem solver /&gt;', pause: 750 },
-  { text: '&lt;lifelong learner /&gt;', pause: 750 },
 ]

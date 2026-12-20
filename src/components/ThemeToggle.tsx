@@ -53,7 +53,7 @@ export default function ThemeToggle({
             tabIndex={index === focusableIndex ? 0 : -1}
             onClick={() => onChange?.(option.id)}
             onKeyDown={event => handleKeyDown(event, index)}
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-xs px-2 py-0.5 text-tag transition-colors duration-(--dur-fast) ease-out ${
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-xs px-2 py-0.5 text-tag transition-[color,background-color] duration-(--dur-fast) ease-out ${
               checked ? 'bg-card-hover text-ink' : 'text-ink-2 hover:text-ink'
             }`}
           >

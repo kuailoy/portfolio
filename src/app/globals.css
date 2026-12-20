@@ -129,18 +129,18 @@
 /* Type styles. Source: docs/design.md §4. Sizes in rem (16px base), px noted alongside. */
 @utility text-display {
   font-family: var(--font-sans);
-  font-size: 3.25rem; /* 52 / 56 */
-  line-height: 3.5rem;
+  font-size: 2.75rem; /* 44 / 50 */
+  line-height: 3.125rem;
   font-weight: 500;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 @utility text-display-sm {
   font-family: var(--font-sans);
-  font-size: 2.5rem; /* 40 / 44 */
-  line-height: 2.75rem;
+  font-size: 2.25rem; /* 36 / 42 */
+  line-height: 2.625rem;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 @utility text-heading {
@@ -161,15 +161,15 @@
 
 @utility text-body-lg {
   font-family: var(--font-sans);
-  font-size: 1.0625rem; /* 17 / 28 */
-  line-height: 1.75rem;
+  font-size: 1.0625rem; /* 17 / 29 */
+  line-height: 1.8125rem;
   font-weight: 400;
 }
 
 @utility text-body {
   font-family: var(--font-sans);
-  font-size: 1rem; /* 16 / 26 */
-  line-height: 1.625rem;
+  font-size: 1rem; /* 16 / 27 */
+  line-height: 1.6875rem;
   font-weight: 400;
 }
 

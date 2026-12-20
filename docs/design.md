@@ -6,7 +6,11 @@
 >
 > **Local notes (implementation deviations; these take precedence)**
 > - **v1 navigation**: Projects · About + ThemeToggle only. No Résumé; Build log is likely dropped. No LiveStatus in v1.
-> - **Grid columns**: with the right column at ≈ 900px, the §5 `.grid-projects` CSS caps at 2 columns, so "3 near `layout-max`" can't happen. The CSS wins.
+> - **Page grid and spacing** (tuned against jurouxinol.space for a calmer page; replaces the §5 `.layout` CSS): from 1024px the page is an even grid of 3 columns, 4 from 1280px, with a `space-6` gutter. The sidebar takes one column and the project grid the rest, so the sidebar lines up with the card columns and the project grid is 2 columns at 1024px and 3 near `layout-max`. Side padding `space-6`, `space-8` from 1024px; top padding `space-8`, `space-12` from 1024px; bottom `space-16`. Below 1024px the sidebar and grid are `space-12` apart.
+> - **TopNav**: no hairline; whitespace separates the header. Padding `space-4` vertical below 768px, `space-6` above; side padding matches the page.
+> - **Type scale**: `display` 44 / 50 (-0.03em), `display-sm` 36 / 42 (-0.025em), `body-lg` 17 / 29, `body` 16 / 27. The table in §4 shows the original values.
+> - **Contact icons**: the sidebar contact links (Email · GitHub ↗ · LinkedIn ↗) show an icon before the label: Simple Icons brand logos for GitHub and LinkedIn (as on the old site) and a Material envelope for Email, from `react-icons` pinned to 5.5.0. Icons are 16px, `currentColor`, so they take the `accent-text` link colour. Everywhere else the no-icon rule below still holds.
+> - **Typing line** under the headline (see `docs/redesign-plan.md`, step 9) is `body-lg` in `ink-2`, small enough that the longest role fits on one line in the narrowest sidebar.
 
 ## Contents
 
@@ -240,10 +244,10 @@ CSS media queries cannot read custom properties, so these numbers are repeated i
 └───────────────────┴──────────────────────────────────────────┘
 ```
 
-- **Desktop (≥ 1024px):** two columns inside `layout-max`. Left ≈ 1/3, sticky, top offset `space-12`; right ≈ 2/3, the project grid. Gap `space-12`.
+- **Desktop (≥ 1024px):** two columns inside `layout-max`. Left ≈ 1/3, sticky, top offset `space-12`; right ≈ 2/3, the project grid. Gap `space-12`. (Local note: an even 3/4-column page grid instead; see top.)
 - **Below 1024px:** one column with the sidebar content on top. Below 768px the headline drops to `display-sm`.
 - **Sidebar**, top to bottom: headline (`display`), bio (`body`, `ink-2`), Email · GitHub · LinkedIn ↗ (`ui`, `accent-text`), then `LiveStatus`.
-- **Grid:** `FilterBar` above the `ProjectCard`s. 1 column on phones, 2 on desktop, 3 near `layout-max` (see local note at top: the CSS below caps it at 2).
+- **Grid:** `FilterBar` above the `ProjectCard`s. 1 column on phones, 2 on desktop, 3 near `layout-max` (local note: done with the page grid at the top, not the CSS below).
 - **Order by strength:** the best two or three projects first. At least three cards must be visible above the fold on desktop.
 
 ```css
@@ -366,7 +370,7 @@ Section headings use `heading`; sections sit `space-16` apart.
 
 ## 10. Iconography
 
-- No icon set. Typographic glyphs only: `↗` external link, `←` `→` pager, `·` separators, square brackets around tags. The diagram packet is a plain 6px square.
+- No icon set (local note: except the sidebar contact links). Typographic glyphs only: `↗` external link, `←` `→` pager, `·` separators, square brackets around tags. The diagram packet is a plain 6px square.
 - No logo yet: the name is set in IBM Plex Sans 600 as the text logo.
 
 ---
@@ -397,7 +401,7 @@ interface TopNavProps {
 ```
 
 - Links are `ui` in `ink-2`; current page and hover go to `ink`. No underline, no accent.
-- A `line` hairline separates the header from the page. Min height 56px.
+- A `line` hairline separates the header from the page. Min height 56px. (Local note: no hairline.)
 - Below 768px the links wrap under the name; keep the list to four.
 - Don't add icons, a CTA button or an accent-coloured link.
 

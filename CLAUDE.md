@@ -17,7 +17,9 @@ Deployed on Vercel from `main`. Package manager: npm.
 ## Rules
 - Design tokens only (CSS variables in `src/app/globals.css`): no hard-coded
   colours, no shadows or borders on cards.
-- No icon libraries: typographic glyphs only (↗ ← → · [ ]).
+- Icons: only the sidebar contact links (Email, GitHub, LinkedIn) use
+  `react-icons`, pinned to 5.5.0 (later versions dropped `SiLinkedin`).
+  Everything else uses typographic glyphs (↗ ← → · [ ]).
 - Themes: `white` and `paper` via `data-theme`. Dark is reserved, not shipped.
 - Keep existing project content, URLs and deploy config (package.json scripts,
   next.config.ts). Don't downgrade `next` below 15.5.7 (RCE fix).

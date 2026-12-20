@@ -1,61 +1,53 @@
-'use client'
-import Image from 'next/image'
-import TypeIt from 'typeit-react'
-import IconLink from './IconLink'
-import { iconList, roles } from '@/data/portfolio'
-import { useRotation } from '@/hooks/useRotation'
+import type { NavLink } from './TopNav'
 
-export default function Intro() {
-  const { isRotating, handleClick } = useRotation()
+// Props follow docs/design.md §11 Intro, plus `tagline` for the typing line under the
+// headline (a local addition; see docs/redesign-plan.md, step 9).
+interface IntroProps {
+  title: React.ReactNode
+  tagline?: React.ReactNode
+  bio?: React.ReactNode
+  links?: NavLink[]
+  sticky?: boolean
+  children?: React.ReactNode // sidebar foot, under a hairline
+}
 
+export default function Intro({ title, tagline, bio, links = [], sticky = true, children }: IntroProps) {
   return (
-    <div className="flex flex-col md:flex-row-reverse items-center justify-between w-full">
-      {/* avatar section */}
-      <div
-        className={`w-48 md:w-64 lg:w-80 md:ml-8 mb-8 md:mb-0 hover-scale cursor-pointer ${isRotating ? 'animate-rotate-3d' : ''}`}
-        onClick={handleClick}
-        style={{ transformStyle: 'preserve-3d' }}
-      >
-        <Image
-          src="/my-photo.png"
-          alt="my-photo"
-          width={320}
-          height={320}
-          className="rounded-full"
-        />
+    <aside className={`flex flex-col gap-6 ${sticky ? 'lg:sticky lg:top-12 lg:self-start' : ''}`}>
+      <div className="flex flex-col gap-2">
+        {/* The only large text on the home page */}
+        <h1 className="text-display-sm text-balance text-ink md:text-display">{title}</h1>
+        {/* Kept small so the longest role fits on one line in the narrowest sidebar */}
+        {tagline && <p className="text-body-lg text-ink-2">{tagline}</p>}
       </div>
-      {/* intro text section */}
-      <div className="max-w-lg flex-1 mx-6 lg:mx-0">
-        <div className="text-xl md:text-2xl lg:text-3xl font-semibold mb-6">
-          <p className="md:mb-3">Hello there, I&apos;m Ding.</p>
-          <p>
-            I&apos;m a{' '}
-            <span className="text-sky-600">
-              <TypeIt
-                options={{ loop: true, speed: 75 }}
-                getBeforeInit={instance => {
-                  roles.forEach(({ text, pause }) => {
-                    instance = instance.type(text).pause(pause).delete()
-                  })
-                  return instance
-                }}
-              />
-            </span>
-          </p>
-        </div>
-        <div>
-          <p className="text-muted">
-            I&apos;m a second-year IoT student and a developer with a strong front-end background. Coding feels calming to me, and I&apos;m always excited to learn new technologies.
-          </p>
-        </div>
-         <ul className="flex space-x-12 mt-10">
-          {iconList.map(({ href, icon }) => (
-            <li key={href}>
-              <IconLink href={href} icon={icon} size={24} />
+
+      {bio && <p className="max-w-[38ch] text-body text-ink-2">{bio}</p>}
+
+      {links.length > 0 && (
+        <ul className="flex flex-wrap items-center gap-x-2 text-ui">
+          {links.map((link, index) => (
+            <li key={link.href} className="flex items-center gap-x-2">
+              {index > 0 && (
+                <span aria-hidden className="text-ink-2">
+                  ·
+                </span>
+              )}
+              <a
+                href={link.href}
+                {...(link.external && { target: '_blank', rel: 'noopener noreferrer' })}
+                className="inline-flex items-center gap-1.5 text-accent-text underline-offset-4 hover:underline"
+              >
+                {/* Icon takes the link colour (currentColor) and is sized to the 14px label */}
+                {link.icon && <link.icon aria-hidden className="size-4 shrink-0" />}
+                {link.label}
+                {link.external && ' ↗'}
+              </a>
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+      )}
+
+      {children && <div className="border-t border-line pt-6">{children}</div>}
+    </aside>
   )
 }
