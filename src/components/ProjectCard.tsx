@@ -1,53 +1,64 @@
 import Image from 'next/image'
+import Link from 'next/link'
+import Tag from './Tag'
 
+// Props follow docs/design.md §11 ProjectCard. This is the static version: `poster` (dithered
+// image) arrives in step 6; `video`, `specs`, hover motion and the spotlight in step 7;
+// `viewTransitionName` in step 10. `href` is set once detail pages exist (step 4).
 interface ProjectCardProps {
-  title: string
-  description: string
-  techs: string[]
-  links: {
-    github: string
-    demo?: string
-  }
-  imgSrc: string
-  bgColor?: string
+  title: React.ReactNode
+  href?: string
+  tags?: string[]
+  poster?: string
+  image?: string
+  video?: string
+  alt?: string
+  specs?: Array<{ label: string; value: string }>
+  viewTransitionName?: string
 }
 
-const ProjectCard = ({ title, description, techs, links, imgSrc, bgColor }: ProjectCardProps) => {
-  return (
-    <div className={`flex flex-col md:flex-row gap-6 md:gap-12 shadow-md rounded-lg overflow-hidden`}>
-      <div className={`w-full md:w-1/2 flex-shrink-0 p-12 bg-gray-50 rounded-lg`}>
-        <div className="relative w-full h-[250px]">
+export default function ProjectCard({ title, href, tags = [], image, alt = '' }: ProjectCardProps) {
+  const content = (
+    <>
+      {/* Media: 4:3. Images of other shapes are contained, not cropped, on the card ground */}
+      <div className="relative aspect-4/3 overflow-hidden rounded-md">
+        {image ? (
           <Image
-            src={imgSrc}
-            alt={title}
+            src={image}
+            alt={alt}
             fill
-            className="object-contain rounded-lg"
+            sizes="(min-width: 1280px) 360px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+            className="object-contain"
           />
-        </div>
+        ) : (
+          // Placeholder projects have no photo yet; they can't reach production
+          <div role="img" aria-label={alt} className="flex size-full items-center justify-center bg-card-hover">
+            <span className="text-tag text-ink-2">Photo to come</span>
+          </div>
+        )}
       </div>
-      <div className="py-8 px-6 text-muted">
-        <h2 className="text-xl font-semibold mb-4 text-foreground">{title}</h2>
-        <p className="mb-4">{description}</p>
-        <p className="text-sm mb-6">
-          <span>Built With: </span>
-          <span>{techs.join(', ')}</span>
-        </p>
 
-        <div className="flex gap-4">
-          {links.github && (
-            <a href={links.github} target="_blank" rel="noopener noreferrer" className="text-gray-600 text-sm px-4 py-2 border rounded">
-              View Code
-            </a>
-          )}
-          {links.demo && (
-            <a href={links.demo} target="_blank" rel="noopener noreferrer" className="text-sm px-4 py-2 bg-sky-600 text-white rounded">
-              Live Demo
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
+      <h3 className="text-card-title text-ink">{title}</h3>
+
+      {tags.length > 0 && (
+        <ul aria-label="Built with" className="flex flex-wrap gap-2">
+          {tags.map(tag => (
+            <li key={tag} className="flex">
+              <Tag>{tag}</Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+
+  // No shadow, no border (docs/design.md §11 ProjectCard)
+  const className = 'flex flex-col gap-3 rounded-lg bg-card p-3'
+  return href ? (
+    <Link href={href} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <article className={className}>{content}</article>
   )
 }
-
-export default ProjectCard

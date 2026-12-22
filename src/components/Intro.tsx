@@ -13,7 +13,11 @@ interface IntroProps {
 
 export default function Intro({ title, tagline, bio, links = [], sticky = true, children }: IntroProps) {
   return (
-    <aside className={`flex flex-col gap-6 ${sticky ? 'lg:sticky lg:top-12 lg:self-start' : ''}`}>
+    // `sticky`: from 1024px the page itself doesn't scroll, so the sidebar stays put on its own. It
+    // scrolls by itself only if the window is too short for it; -m-1 + p-1 keep focus rings unclipped.
+    <aside
+      className={`flex flex-col gap-6 ${sticky ? 'scrollbar-quiet lg:-m-1 lg:max-h-[calc(100%+0.5rem)] lg:self-start lg:overflow-y-auto lg:p-1' : ''}`}
+    >
       <div className="flex flex-col gap-2">
         {/* The only large text on the home page */}
         <h1 className="text-display-sm text-balance text-ink md:text-display">{title}</h1>
