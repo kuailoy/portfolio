@@ -1,0 +1,56 @@
+---
+# TODO(review): drafted by Claude from the PicShare README and Development-Notes.
+# Needs: a screenshot (the production build fails without an image), which features are done,
+# and the demo link: https://picshare-coral.vercel.app returned a server error (500) on 2026-12-22.
+title: I wanted friends to pick their favourite photos from one link.
+name: PicShare
+order: 4
+tags: [Next.js, PostgreSQL, Cloudinary]
+stack:
+  - Next.js
+  - React
+  - TypeScript
+  - Tailwind CSS
+  - Auth.js
+  - Prisma
+  - PostgreSQL on Supabase
+  - Cloudinary
+alt: PicShare, a photo sharing app
+result: Upload a set of photos, share one link, and let others browse and pick their favourites.
+specs:
+  - label: Front-end
+    value: Next.js, React, Tailwind CSS
+  - label: Back-end
+    value: Next.js API routes, Auth.js
+  - label: Data
+    value: PostgreSQL on Supabase, through Prisma
+  - label: Storage
+    value: Cloudinary
+  - label: Duration
+    value: Feb – Apr 2026
+  - label: Role
+    value: Solo
+links:
+  github: https://github.com/kuailoy/picshare
+---
+
+## Problem
+
+After a photo shoot there are dozens of pictures, and someone else has to choose. A cloud drive is clumsy for that, and a social network is the wrong place. PicShare does one loop: upload, share a link, others browse and mark favourites, then download the chosen ones.
+
+<SystemFlow
+  label="How PicShare is built"
+  nodes={[
+    { label: 'Browser', detail: 'Next.js pages' },
+    { label: 'API routes', detail: 'Auth.js · signed uploads', via: 'HTTPS' },
+    { label: 'PostgreSQL', detail: 'Supabase · metadata only', via: 'Prisma' },
+  ]}
+  caption="Image files go straight from the browser to Cloudinary. The database keeps only their metadata."
+/>
+
+## Software
+
+- **Signed uploads, straight to storage.** The browser gets a signature from the API, uploads the file to Cloudinary, then sends the image's metadata to the API. If saving the metadata fails, the API deletes the file from Cloudinary again, so storage and database never disagree.
+- **Storage behind one interface.** The data layer doesn't know whether files live on Cloudinary or S3; an environment variable picks the provider.
+- **Two kinds of links.** A public project has a readable address; a private one is shared with a token link.
+- **Display first.** Gallery layouts (grid, waterfall, slides) are kept apart from the database, storage and login, so they can be reused.

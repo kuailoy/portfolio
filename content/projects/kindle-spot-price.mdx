@@ -1,0 +1,75 @@
+---
+# TODO(review): drafted by Claude from the kindle-spot-price README and docs. Check the story title and the Problem.
+title: My old Kindle now tells me when electricity is cheap.
+name: Kindle spot-price lock screen
+order: 2
+tags: [Kindle, Python, GitHub Actions]
+stack:
+  - Kindle Paperwhite 3
+  - Python
+  - Pillow
+  - GitHub Actions
+  - GitHub Pages
+  - systemd timers
+  - Shell scripts
+  - spot-hinta.fi API
+image: /projects/kindle-spot-price/ordinary-day.png
+alt: The Kindle lock screen with sample prices. The price now, 9.5 c/kWh, labelled moderate, and a bar chart of the day's 24 hourly prices.
+result: Today's electricity prices on my Kindle's lock screen. It downloads once a day and switches every hour without Wi-Fi.
+specs:
+  - label: Display
+    value: Kindle Paperwhite 3, 1072 × 1448, 16 grey levels
+  - label: Comms
+    value: Wi-Fi once a day, in the evening; switching hours is offline
+  - label: Power
+    value: A hardware alarm wakes the Kindle every hour from 07 to 22; quiet at night
+  - label: Cloud
+    value: GitHub Actions renders up to 48 images a day, about 30 KB each; GitHub Pages hosts them
+  - label: Duration
+    value: Nov – Dec 2026
+  - label: Role
+    value: Solo
+links:
+  github: https://github.com/kuailoy/kindle-spot-price
+---
+
+## Problem
+
+Finnish electricity has a new spot price every hour, fixed the afternoon before. Running the laundry at the right hour saves money, but checking an app for that is one more thing to open. A Kindle's e-ink lock screen stays visible without using power, so I made it answer two questions at a glance: should I use electricity now, and when is it cheapest today? The Kindle still works as a normal e-reader.
+
+<SystemFlow
+  label="How a price reaches the Kindle"
+  nodes={[
+    { label: 'spot-hinta.fi', detail: 'Nord Pool prices for Finland' },
+    { label: 'GitHub Actions', detail: 'renders 48 images a day', via: 'HTTPS' },
+    { label: 'GitHub Pages', detail: 'hosts the images', via: 'deploy' },
+    { label: 'Kindle', detail: 'switches every hour, offline', via: 'Wi-Fi, once a day' },
+  ]}
+  caption="Prices are fixed a day ahead, so every hourly image is rendered in advance. The Kindle only needs the network to download the next batch."
+/>
+
+## Hardware
+
+- A jailbroken Kindle Paperwhite 3 (firmware 5.16.2.1.1, WinterBreak2).
+- Most guides make the system partition writable and overwrite the stock lock-screen images, and a wrong file there can break the lock screen. My script covers the stock image folder with a bind mount instead, so the system partition is never changed.
+- While the Kindle sleeps, a hardware alarm wakes it at each full hour. It copies the right image into place, redraws the lock screen in about a second and goes back to sleep.
+
+## Software
+
+- **Python and Pillow** draw the image in landscape at 1448 × 1072 and rotate it into the Kindle's portrait lock-screen format.
+- **Made for 16 grey levels.** Every grey is a multiple of 17, so the panel shows it exactly and nothing is dithered.
+- **Grey shows the price, height shows the day.** Bars get one grey level darker per 4 c/kWh, so a cheap day stays light even when its bars fill the chart. The scale is 0–20 c/kWh on ordinary days and grows only on expensive ones, so a tall chart itself means "expensive day".
+- **Cut what didn't help.** Legend, reference lines, an average line, bar outlines and arrows were each tried and dropped when the screen read better without them.
+
+<Figure
+  src="/projects/kindle-spot-price/cheap-day.png"
+  width={1448}
+  height={1072}
+  alt="The lock screen on a cheap day, with sample prices: most bars are light grey and the price now is labelled cheap."
+  caption="A cheap day, with sample prices. The bars stay light, so it reads as cheap before you see a number."
+/>
+
+## What went wrong
+
+- **GitHub's scheduler wasn't punctual.** From 21 November to 15 December 2026, with four and later eight scheduled slots a day, only one run a day started, and on three days none did, up to 15 hours late. A run after midnight can't render tomorrow, so some mornings had no image. Now a timer on a Linux VM starts the workflow through the API, and those runs start within seconds.
+- **The Kindle stays awake about 95 seconds after each hourly wake-up.** It should go back to sleep right after the redraw. This one isn't fixed yet; it's next on the list.

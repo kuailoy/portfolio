@@ -1,4 +1,4 @@
-import type { Project } from '@/lib/projects'
+import { projectHref, type Project } from '@/lib/projects'
 import ProjectCard from './ProjectCard'
 
 // The home card grid. Server-rendered; no filters (dropped in step 3, see docs/design.md local note).
@@ -8,7 +8,14 @@ export default function ProjectGrid({ projects }: { projects: Project[] }) {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
       {projects.map(project => (
-        <ProjectCard key={project.slug} title={project.title} tags={project.tags} image={project.image} alt={project.alt} />
+        <ProjectCard
+          key={project.slug}
+          href={projectHref(project.slug)}
+          title={project.title}
+          tags={project.tags}
+          image={project.image}
+          alt={project.alt}
+        />
       ))}
     </div>
   )

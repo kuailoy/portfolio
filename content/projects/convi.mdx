@@ -1,0 +1,71 @@
+---
+# TODO(review): drafted by Claude from the Convi README and docs/STATUS.md (2026-11-20).
+# Needs: a screenshot of the app (the production build fails without an image); check the story title.
+title: Knowing Finnish words didn't mean I could say them.
+name: Convi, an AI language coach
+order: 3
+tags: [FastAPI, React Native, OpenAI API]
+stack:
+  - React Native
+  - Expo
+  - TypeScript
+  - Python
+  - FastAPI
+  - SQLAlchemy
+  - Alembic
+  - PostgreSQL on Azure
+  - OpenAI Responses API
+  - Voikko
+alt: Convi, an AI language coach app
+result: 949 Finnish words and 4,279 word forms, generated with AI and checked automatically before they reach the app.
+specs:
+  - label: Front-end
+    value: Expo and React Native mobile app, TypeScript
+  - label: Back-end
+    value: Python, FastAPI
+  - label: Data
+    value: PostgreSQL on Azure
+  - label: AI
+    value: OpenAI Responses API with strict JSON-schema output
+  - label: Duration
+    value: Oct 2026 – ongoing
+  - label: Role
+    value: Solo
+links:
+  github: https://github.com/kuailoy/Convi
+---
+
+## Problem
+
+I live in Finland and I'm learning Finnish. Most learning tools train recognition: reading, listening, word lists. But understanding a sentence is not the same as saying it in a conversation. Convi trains the other half, producing short everyday sentences quickly, with pattern drills inspired by the Foreign Service Institute.
+
+Finnish makes this hard. Swapping one word in a pattern usually needs a different ending: *Minä asun Helsingissä* becomes *Minä asun Turussa*. So Convi stores the grammatical forms of each word, not just word and translation pairs.
+
+<SystemFlow
+  label="How Convi is built"
+  nodes={[
+    { label: 'Mobile app', detail: 'Expo · React Native' },
+    { label: 'FastAPI', detail: 'content · AI generation', via: 'HTTP' },
+    { label: 'PostgreSQL', detail: 'Azure', via: 'SQL' },
+  ]}
+  caption="Only the backend talks to OpenAI and the database. The app holds no API keys."
+/>
+
+## Software
+
+- **Generate once, reuse.** AI content is validated, stored and reused, not generated again for every session.
+- **Check before import.** Word forms are generated in batches of about 15 words with strict JSON schemas, checked for schema errors and duplicates, checked again with Voikko (a Finnish morphological analyser), and only then imported.
+- **Two kinds of Finnish.** Each example sentence comes in spoken Finnish (*puhekieli*) and standard written Finnish, with an English translation. Every generated row keeps its model and prompt version.
+- **The app** lets you browse topics and step through example sentences, read them aloud with Finnish text-to-speech and reveal the translation. Progress is saved on the phone.
+
+## Results
+
+- 949 frequency-based words in 41 topics, all classified by part of speech.
+- 4,279 word forms in the database: one headword for each of the 949 words, plus 3,330 generated forms (73 batches, 6 retried automatically).
+- The Voikko check found 3 real errors in the generated forms; they were fixed before the import.
+- Still to come: example sentences for every topic, then the drill engine and speech.
+
+## What went wrong
+
+- **My first prompts aimed at grammatical coverage.** They produced forms that are correct but rarely used. The current prompt aims at common everyday Finnish, where simple forms count too.
+- **The sentence checker doesn't understand verbs yet.** It looks for the headword in the sentence, but a verb is conjugated there. For verb patterns it should check the complement instead; that fix comes before the next round of sentences.

@@ -1,3 +1,4 @@
+import ContactLinks from './ContactLinks'
 import type { NavLink } from './TopNav'
 
 // Props follow docs/design.md §11 Intro, plus `tagline` for the typing line under the
@@ -27,29 +28,7 @@ export default function Intro({ title, tagline, bio, links = [], sticky = true, 
 
       {bio && <p className="max-w-[38ch] text-body text-ink-2">{bio}</p>}
 
-      {links.length > 0 && (
-        <ul className="flex flex-wrap items-center gap-x-2 text-ui">
-          {links.map((link, index) => (
-            <li key={link.href} className="flex items-center gap-x-2">
-              {index > 0 && (
-                <span aria-hidden className="text-ink-2">
-                  ·
-                </span>
-              )}
-              <a
-                href={link.href}
-                {...(link.external && { target: '_blank', rel: 'noopener noreferrer' })}
-                className="inline-flex items-center gap-1.5 text-accent-text underline-offset-4 hover:underline"
-              >
-                {/* Icon takes the link colour (currentColor) and is sized to the 14px label */}
-                {link.icon && <link.icon aria-hidden className="size-4 shrink-0" />}
-                {link.label}
-                {link.external && ' ↗'}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ContactLinks links={links} />
 
       {children && <div className="border-t border-line pt-6">{children}</div>}
     </aside>

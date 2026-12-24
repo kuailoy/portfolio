@@ -2,14 +2,27 @@
 # TODO(review): story title, card tags and order drafted by Claude. Name, text, stack and links are from the old site.
 title: My portfolio needed to show hardware, not just web pages.
 name: Developer Portfolio
-order: 5
+order: 7
 tags: [Next.js, TypeScript, Tailwind CSS]
 stack: [Next.js, TypeScript, tailwindcss, React]
 image: /project-portfolio.jpg
 alt: Developer Portfolio, the previous version of this site with a typed headline and an illustrated avatar.
+specs:
+  - label: Front-end
+    value: Next.js 15, React 19, Tailwind CSS v4, TypeScript
+  - label: Content
+    value: MDX, one file per project
+  - label: Hosting
+    value: Vercel
+  - label: Role
+    value: Solo
 links:
   github: https://github.com/kuailoy/portfolio
   demo: https://www.handing.me
 ---
 
+## Software
+
 A personal portfolio website showcasing projects and skills with modern design.
+
+The version you're reading is a redesign. It borrows from e-ink screens: two quiet themes (white and paper), mono tags and a calm grid, so the projects come first. Each project is one MDX file, and the build checks it: a card needs exactly three tags, and unfinished projects can't reach the live site.

@@ -1,6 +1,7 @@
 import Intro from '@/components/Intro'
 import ProjectGrid from '@/components/ProjectGrid'
 import RoleTyper from '@/components/RoleTyper'
+import ScrollMemory from '@/components/ScrollMemory'
 import ThemeControl from '@/components/ThemeControl'
 import TopNav from '@/components/TopNav'
 import { getProjects } from '@/lib/projects'
@@ -44,6 +45,7 @@ export default function Home() {
         >
           <h2 className="sr-only">Projects</h2>
           <ProjectGrid projects={projects} />
+          <ScrollMemory targetId="projects" storageKey="home-projects-scroll" />
         </main>
       </div>
     </div>

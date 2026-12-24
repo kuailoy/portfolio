@@ -4,7 +4,7 @@ import Tag from './Tag'
 
 // Props follow docs/design.md §11 ProjectCard. This is the static version: `poster` (dithered
 // image) arrives in step 6; `video`, `specs`, hover motion and the spotlight in step 7;
-// `viewTransitionName` in step 10. `href` is set once detail pages exist (step 4).
+// `viewTransitionName` in step 10. With `href` the whole card is one link to the detail page.
 interface ProjectCardProps {
   title: React.ReactNode
   href?: string
@@ -55,7 +55,11 @@ export default function ProjectCard({ title, href, tags = [], image, alt = '' }:
   // No shadow, no border (docs/design.md §11 ProjectCard)
   const className = 'flex flex-col gap-3 rounded-lg bg-card p-3'
   return href ? (
-    <Link href={href} className={className}>
+    // Hover / focus fill only for now; lift, spotlight and mini-specs come in step 7
+    <Link
+      href={href}
+      className={`${className} transition-[background-color] duration-(--dur-fast) ease-out hover:bg-card-hover focus-visible:bg-card-hover`}
+    >
       {content}
     </Link>
   ) : (

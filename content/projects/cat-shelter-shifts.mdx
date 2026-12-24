@@ -1,0 +1,43 @@
+---
+# Drafted by Claude from the cat-shelter-shifts README; solo course project (confirmed by the owner).
+# TODO(review): the story title.
+title: A small cat shelter needed its volunteers on one schedule.
+name: Cat Shelter Shifts
+order: 6
+tags: [Expo, React Native, TypeScript]
+stack:
+  - Expo
+  - React Native
+  - Expo Router
+  - TypeScript
+image: /projects/cat-shelter-shifts/shifts.png
+alt: Cat Shelter Shifts on a phone. The volunteer's next shift, the next seven days, and the shifts that need someone.
+result: A mobile prototype for one small shelter, built around five volunteer personas.
+specs:
+  - label: Front-end
+    value: Expo and React Native, TypeScript
+  - label: Data
+    value: Hard-coded sample data, no backend; a reload resets it
+  - label: Duration
+    value: Dec 2026
+  - label: Role
+    value: Solo, course project
+links:
+  github: https://github.com/kuailoy/cat-shelter-shifts
+---
+
+## Problem
+
+A small cat shelter runs on volunteers, and each one needs something different. The coordinator fills empty shifts. A student has to cancel now and then. A retired volunteer needs large text. A driver takes cats to the vet. A new volunteer can't take medication shifts yet. One app has to work for all five.
+
+## Software
+
+- **Five personas, no login.** A button in the top-right corner switches between them, so each flow can be tried in a minute.
+- **The rules live in one file.** Who can take which shift is decided in one place: for example, Sunday evening stays locked until you have medication training.
+- **Every element traces back to a requirement.** Comments such as `UI-4 → R6` link a part of the screen to a requirement in the course report.
+
+<Row>
+  <Figure src="/projects/cat-shelter-shifts/shifts.png" width={1179} height={2556} alt="The Shifts screen: the next shift, the next seven days, and open shifts." caption="Shifts" />
+  <Figure src="/projects/cat-shelter-shifts/shift-details.png" width={1179} height={2556} alt="A shift's details screen." caption="Shift details" />
+  <Figure src="/projects/cat-shelter-shifts/schedule.png" width={1179} height={2556} alt="The coordinator's schedule screen." caption="Coordinator's schedule" />
+</Row>

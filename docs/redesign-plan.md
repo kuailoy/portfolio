@@ -2,7 +2,7 @@
 
 ## How to work
 One step per request, on the `redesign` branch. Each step is one commit, and `npm run lint` and `npm run build` must pass before committing. The owner makes the commits; Claude leaves changes uncommitted and suggests a message.
-Status: step 3 done (pending the owner's commit). Next: step 4.
+Status: steps 4 and 5 done (pending the owner's commit). Next: step 6.
 
 ## Context
 Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dark, react-icons, TypeIt typing effect) to the E-Ink design system: sticky left column + project grid on the right (layout skeleton inspired by jurouxinol.space, not copied), White and Paper themes, MDX project detail pages. Visuals and structure follow `docs/design.md`; project content, URLs and deploy config from the old code are kept.
@@ -13,7 +13,7 @@ Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dar
 | Source of truth | `docs/design.md` (renamed from `portfolio Design.md`) is the only spec. The Chinese design brief is deleted; what only it contained (success criteria, tech constraints, asset checklist) moved to `CLAUDE.md` and to the end of this plan |
 | v1 projects | The 4 existing web projects + 3 IoT placeholder cards (E-Ink desk display / smart irrigation / Kindle lock screen). Placeholders must be filled before launch |
 | Navigation | `Projects · About` + ThemeToggle. No résumé. Build log: leaning towards not doing it (keeping a log per project gets tedious as projects grow); decide later. Nav links live in `data/site.ts`, so adding one is a one-line change |
-| About page | Yes, without a photo: opening line · contact links + © line · About me · Experience/Education (replaces a résumé) · Stack (bracket tags) · Outside work (Instagram, photos.handing.me) |
+| About page | Yes, without a photo: opening line · contact links + © line · About me (who I am, why I build these things) · How I work (a few short working habits, linked to projects where they show) · Stack (bracket tags) · Outside work (Instagram, photos.handing.me). No company list: past employers are not named (owner decision); the background is one sentence in About me, e.g. five years of front-end work. LinkedIn holds the full history |
 | LiveStatus | Not in v1; no hairline at the bottom of the sidebar |
 | Email | `dinghan.work@gmail.com` |
 | Contact icons | Email · GitHub · LinkedIn in the sidebar show the old site's icons before the label, in the link colour, 16px. `react-icons` stays, pinned to 5.5.0 (5.7 dropped `SiLinkedin`). LinkedIn URL is now `linkedin.com/in/ding-h-7920202b8/` |
@@ -58,7 +58,7 @@ Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dar
 - **Card → detail transition**: Next 15.5 only offers `experimental.viewTransition` + React `unstable_ViewTransition` → last step, progressive enhancement; skip it if unstable, nothing else depends on it.
 - **3D / `<model-viewer>`**: no GLB files in v1 → not built until the E-Ink project has one.
 - **Blocking launch with placeholders**: `placeholder: true` in frontmatter; the build fails when `VERCEL_ENV === 'production'` and any placeholder remains (preview deploys unaffected).
-- **About page**: not in design.md → reuse the detail-page typography (`bg-page`, `heading`, `body-lg`), no photo, Experience styled like SpecTable, Stack as Tags.
+- **About page**: not in design.md → reuse the detail-page typography (`bg-page`, `heading`, `body-lg`), no photo, How I work as short headed items, Stack as Tags.
 - **TopNav links**: design.md lists Projects · Build log · About · Résumé ↗ → v1 has Projects · About only; noted in design.md.
 
 ---
@@ -79,7 +79,7 @@ Move the existing Next.js 15 portfolio (single column, JetBrains Mono, light/dar
 | New | `Tag`, `ProjectGrid`, `ThemeToggle`, `EinkRefresh`, `SpecTable`, `SystemFlow`, `ProjectPager`, `lib/projects.ts` | `LiveStatus` not in v1 |
 | Dependencies | Remove `tailwindcss-animate` (`typeit-react` may go in step 9); add `@next/mdx`, `@mdx-js/react`, `remark-frontmatter`, `remark-mdx-frontmatter`, `gray-matter`, `sharp` (dev) | Keep `next-themes` and `next@15.5.7` (the RCE fix; don't downgrade) |
 
-**Must keep**: all text and URLs of the old projects (City Weather Dashboard was removed by the owner in step 3, with `public/project-weather.jpg`; github.com/TetRex/Temmu, github.com/kuailoy/image-gallary + photos.handing.me, github.com/kuailoy/portfolio + www.handing.me); GitHub / LinkedIn / Instagram links; `owner = 'ding.han'`; the 4 project image paths; `package.json` `dev` / `build` / `start` / `lint` scripts (with `--turbopack`); `next.config.ts` (only experimental options may be added); `.vercel` in `.gitignore`; favicon; `metadata.title`.
+**Must keep**: all text and URLs of the old projects (City Weather Dashboard was removed by the owner in step 3, with `public/project-weather.jpg`; Image Gallery was replaced by PicShare in step 4, with `public/project-imagegallery.jpg`; github.com/TetRex/Temmu, github.com/kuailoy/image-gallary + photos.handing.me, github.com/kuailoy/portfolio + www.handing.me); GitHub / LinkedIn / Instagram links; `owner = 'ding.han'`; the 4 project image paths; `package.json` `dev` / `build` / `start` / `lint` scripts (with `--turbopack`); `next.config.ts` (only experimental options may be added); `.vercel` in `.gitignore`; favicon; `metadata.title`.
 
 ---
 
@@ -103,9 +103,13 @@ Baseline check for every step: `npm run lint` and `npm run build` pass, then `np
 4. **Detail page**: set up MDX (`@next/mdx`, `@mdx-js/loader`, `@mdx-js/react`, `@types/mdx`, `remark-frontmatter` + `remark-mdx-frontmatter` as string plugin names for Turbopack, `mdx-components.tsx`); give the home cards their `href`; `app/projects/[slug]/page.tsx` on `bg-page`, sections in design.md §5 order, empty sections omitted; add `SpecTable`, `SystemFlow` (static first, vertical below 560px container width), `ProjectPager` (home-grid order).
    Because the home project column scrolls on its own (not the window), the browser won't restore its position on Back: save and restore `main#projects` scrollTop (e.g. sessionStorage) so returning from a detail page lands where the visitor left.
    Verify: every slug is statically generated; unknown slugs return 404; prev/next order is correct; old GitHub / Demo links are in the Links section.
+   Done as: MDX bodies rendered with `next-mdx-remote` (RSC) + `remark-gfm` instead of `@next/mdx`, so `next.config.ts` stays untouched; `blockJS: false` for component props, `blockDangerousJS` stays on. Content rewritten from the owner's repos (README and docs; owner's request): Desk (iot-project-2026, team of 5), Kindle spot price, Convi, PicShare (replaces Image Gallery, a template), Cat Shelter Shifts, plus Portfolio and the Flutter app (team, TetRex/Temmu; kuailoy/E-commerce-app-Project is a fork). Smart irrigation stays a placeholder. Team projects say so in the SpecTable Role row. A production build now also fails for projects without an image (Convi, PicShare need screenshots). Images copied to `public/projects/<slug>/`. SystemFlow is static (no packets yet). `ScrollMemory` keeps the home column's position in sessionStorage. Production builds are checked in a cloned copy of the repo while the owner's dev server runs (shared `.next`).
 
-5. **About page**: `app/about/page.tsx` with the structure from Decisions, and add About to the nav; copy drafted by Claude and marked `TODO(review)`.
+4b. **Project write-ups (later, with the owner)**: the step 4 pages are first drafts from the repos' READMEs. Go through them one project at a time with the owner: sharper story titles and results, real numbers (refresh time, battery life, usage), photos and screenshots, which "What went wrong" points to keep, and how much detail each section needs. Not a single commit; one per project is fine.
+
+5. **About page**: `app/about/page.tsx` with the structure from Decisions, and add About to the nav. About me leads (who I am · why I build these things), then How I work (habits, each tied to a project where possible); no employer names. Drafted by Claude from the owner's notes and marked `TODO(review)`.
    Verify: About shows as current in the nav; Instagram and photos.handing.me links present; no photo on the page.
+   Done as: content in `content/about.mdx` (opening line, description and Stack groups in the frontmatter; About me, How I work and What I'm looking for in the body), read by `lib/about.ts`; How I work is `<Habits>` / `<Habit>` (numbered rows); Stack reuses SpecTable with Tags; Outside work links Instagram and photos.handing.me; contact links moved into a shared `ContactLinks`. The home bio is now the short version of the About copy. Quiet motion on this page only (docs/design.md §8 local note). Site links inside MDX now use next/link. Open: the Stack list (`TODO(review)` in about.mdx).
 
 6. **Dithered images**: `scripts/dither.mjs` (sharp → greyscale → 4:3 crop at target size → Floyd–Steinberg), hooked to `predev` / `prebuild`; cards show the dithered image by default (`image-rendering: pixelated`) and crossfade to the original on hover/focus over `dur-slow`; detail hero uses the original.
    Verify: files appear in `public/dithered/` and are gitignored; `npm run build` runs the script first; dithered pixels look crisp, not blurred.
@@ -127,6 +131,19 @@ Baseline check for every step: `npm run lint` and `npm run build` pass, then `np
     Verify: Lighthouse report; production build passes.
 
 ## Owner input needed
+
+Open items from step 4 (each is also a `TODO(review)` in its content file):
+- [ ] Story titles drafted by Claude: Desk, Convi, PicShare, Cat Shelter Shifts (also the older drafts for Portfolio and the Flutter app)
+- [ ] Desk, Role row: confirm "IoT Project 1 at Savonia" and my part (taken from the meeting notes)
+- [ ] Desk: measure refresh time and battery life; the page says "not measured yet"
+- [ ] Convi: app screenshot (production build fails without an image)
+- [ ] PicShare: screenshot (production build fails without an image); which features are done; the demo https://picshare-coral.vercel.app returned 500 on 2026-12-22, so there is no Demo link
+- [ ] Smart irrigation: still a placeholder (content, photos, what ESTIA allows to be published)
+- [ ] Flutter E-commerce App: is Provider part of the stack (not in the fork's pubspec.yaml)? Kept last; may be removed later
+- [ ] E-commerce repo: the owner's commits aren't linked to the GitHub account (another commit email?)
+- [ ] Deeper rewrite of every project page: see step 4b
+
+Earlier:
 - Story titles and tags for the 4 old projects (step 3) and the About copy (step 5): Claude drafts, owner edits.
 - The 3 IoT projects: photos, specs, section content; optional loop videos and GLB.
 

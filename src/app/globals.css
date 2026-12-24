@@ -34,6 +34,7 @@
   --dur-fast: 150ms;
   --dur-base: 200ms;
   --dur-slow: 300ms;
+  --stagger: 60ms; /* delay between blocks that enter one after another (About page) */
 
   /* Layout */
   --layout-max: 1440px;
@@ -224,6 +225,64 @@
     &::-webkit-scrollbar-thumb {
       border-radius: var(--radius-full);
       background: var(--line);
+    }
+  }
+}
+
+/*
+ * About page motion: docs/design.md §8 (local note). Quiet and short, never blocking content:
+ * - `rise-in`: on load, blocks fade in and rise 4px, one after another (`--step` × `--stagger`).
+ *   The opening line has none: it is the largest paint and shows at once, like an e-ink update.
+ * - `habit-line` / `habit-body`: in "How I work" each row's hairline draws left to right, then its
+ *   text fades in, tied to the row entering the viewport (scroll-driven, no JS). Rows already in
+ *   view on load show finished. Browsers without scroll-driven animations show them still.
+ * All of it is off under prefers-reduced-motion.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes draw-line {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* `screen` keeps print (and print-to-PDF) from catching rows that haven't scrolled into view yet */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in var(--dur-slow) var(--ease-out, ease-out) both;
+    animation-delay: calc(var(--step, 0) * var(--stagger));
+  }
+
+  /* Both run on the row's view timeline (`habit-row`), not their own: the line is 1px tall */
+  @supports (animation-timeline: view()) {
+    .habit-row {
+      view-timeline-name: --habit;
+    }
+
+    .habit-line {
+      transform-origin: left;
+      animation: draw-line var(--ease-out, ease-out) both;
+      animation-duration: auto;
+      animation-timeline: --habit;
+      animation-range: entry 0% entry 70%;
+    }
+
+    .habit-body {
+      animation: fade-in var(--ease-out, ease-out) both;
+      animation-duration: auto;
+      animation-timeline: --habit;
+      animation-range: entry 30% entry 100%;
     }
   }
 }

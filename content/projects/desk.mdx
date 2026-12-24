@@ -1,0 +1,94 @@
+---
+# TODO(review): drafted by Claude from the iot-project-2026 README, design report and meeting notes.
+# Check especially: the story title, "Savonia", the Role line (my part) and the Results.
+title: Checking the weather shouldn't mean unlocking my phone.
+name: Desk, an e-ink desk display
+order: 1
+tags: [ESP32-S3, E-ink, PlatformIO]
+stack:
+  - XIAO ESP32-S3
+  - 7.5-inch e-ink (UC8179)
+  - SCD-41
+  - C++
+  - Arduino
+  - PlatformIO
+  - OpenWeatherMap API
+  - spot-hinta.fi API
+  - iCal
+  - GitHub GraphQL API
+  - Chrome extension
+image: /projects/desk/home.png
+alt: Desk's home page, drawn by the firmware's own page code. The time, weather in Kuopio, indoor temperature and humidity, and the next calendar event.
+result: A battery-powered 7.5-inch e-ink display with five pages and eleven widgets, built by a team of five in one term.
+specs:
+  - label: MCU
+    value: Seeed Studio XIAO ESP32-S3
+  - label: Display
+    value: 7.5-inch 800 × 480 e-ink (UC8179), driven in black and white
+  - label: Sensors
+    value: SCD-41 for CO2, temperature and humidity; rotary encoder; touch button
+  - label: Comms
+    value: Wi-Fi. HTTPS to weather, price, calendar and GitHub APIs; a settings page at desk.lan
+  - label: Power
+    value: LiPo battery; deep sleep when turned off
+  - label: Duration
+    value: Sep – Dec 2026
+  - label: Role
+    value: "Team of 5, IoT Project 1 at Savonia. My part: the e-ink display and controller, the sensor, time and date, the basic controls, the first hardware prototype and the Wi-Fi setup"
+links:
+  github: https://github.com/kuailoy/iot-project-2026
+---
+
+## Problem
+
+I would unlock my phone to check the weather or my next class, and end up scrolling. The information I need all day is small: the time, the weather, the next event, the air in the room. Our team wanted it on a calm screen that is always on, uses almost no power and never asks for attention.
+
+<SystemFlow
+  label="How Desk gets its data"
+  nodes={[
+    { label: 'Web APIs', detail: 'weather · spot price · iCal · GitHub' },
+    { label: 'XIAO ESP32-S3', detail: 'firmware · deep sleep', via: 'HTTPS' },
+    { label: 'E-ink panel', detail: '800 × 480 · UC8179', via: 'SPI' },
+  ]}
+  caption="The SCD-41 sensor and the knob join the ESP32-S3 over I2C. A small Chrome extension sends the song that is playing to the display over the local network."
+/>
+
+## Hardware
+
+| Part | What it does |
+| --- | --- |
+| Seeed Studio XIAO ESP32-S3 | Microcontroller, Wi-Fi, battery charging |
+| Adafruit eInk Breakout Friend, 32 KB SRAM | E-ink controller board |
+| Adafruit 7.5-inch 800 × 480 tri-colour e-ink | The screen (UC8179) |
+| Adafruit SCD-41 | CO2, temperature and humidity |
+| Adafruit STEMMA QT rotary encoder | The knob: turn, press, hold |
+| TTP223 touch sensor | Next page; hold for 3 s to turn off |
+| Jauch LiPo battery | Power |
+
+The sensor and the knob share one I2C chain (STEMMA QT). The touch button sits on the pin that also wakes the ESP32-S3 from deep sleep, so one touch turns the display back on.
+
+## Firmware & software
+
+- **Our own display driver.** The panel's stock black, white and red refresh takes about 29 seconds. We drive it in black and white with our own waveforms instead, and only the changed pixels are updated. The build fails if a waveform is not DC-balanced, because that would damage the panel over time.
+- **Setup without typing on the device.** On the first start the screen shows a QR code. The phone joins the display's own Wi-Fi, the setup page opens by itself, and you pick your home network.
+- **A settings page on the local network** (`desk.lan`). You arrange pages and widgets the way you would on a phone home screen: drag to reorder, tap to resize.
+- **Nothing waits for the network.** Downloads run in their own task, so the knob and the screen keep working while data comes in.
+- **Every page is also compiled on a computer.** The checks run on every firmware build, and a failed check stops the upload. The same build saves each page as a picture; the images on this page come from it.
+
+<Figure
+  src="/projects/desk/widget-page.png"
+  width={852}
+  height={532}
+  alt="A widget page on Desk: a 4 by 3 grid with clock, date, weather, indoor air, electricity price and GitHub widgets."
+  caption="A widget page. Each one is a 4 × 3 grid you arrange on the settings page."
+/>
+
+## Results
+
+- Five pages (Home, Calendar, Electricity, Music, Pomodoro), up to five widget pages of your own, and eleven widgets.
+- Refresh time and battery life are not measured yet. The expected partial refresh is about 1.4 s.
+
+## What went wrong
+
+- **The stock refresh was far too slow for a clock.** About 29 seconds per update in black, white and red. We switched to black and white with our own fast waveforms. The cost: no red, and some ghosting, so a full cleaning refresh runs after every ten fast updates.
+- **Pages skipped by themselves.** The e-ink's power supply caused spikes of a few milliseconds on the touch sensor, which looked like taps. Touches shorter than 30 ms are now ignored.
